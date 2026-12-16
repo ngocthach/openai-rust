@@ -399,6 +399,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .await?;
             let status = format!("{:?}", r.status);
             let _ = client.responses().cancel(&r.id).await;
+            let _ = client.responses().delete(&r.id).await;
             ok(
                 "responses.background_options",
                 format!("accepted status={status}"),
@@ -485,6 +486,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     CompactResponseRequest::new(&model, "My name is Ada.")
                         .reasoning(Reasoning::effort(ReasoningEffort::Low))
                         .safety_identifier("rs-smoke-user")
+                        .tools(vec![Tool::web_search()])
                         .image(ResponsesImageOptions::default().context_compression("auto")),
                 )
                 .await?;
@@ -542,7 +544,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    if let Ok(image_model) = std::env::var("OPENAI_IMAGE_MODEL") {
+    let image_model = std::env::var("OPENAI_IMAGE_MODEL").ok();
+    if image_model.is_none() {
+        println!("images.generate\tskipped\tset OPENAI_IMAGE_MODEL to run");
+    }
+    if let Some(image_model) = image_model {
         report(
             "images_generate",
             async {

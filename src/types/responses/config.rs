@@ -57,6 +57,15 @@ pub struct PersistentReasoning {
     pub deadline: String,
 }
 
+impl PersistentReasoning {
+    /// Persistent reasoning with the given deadline (currently `"24h"`).
+    pub fn new(deadline: impl Into<String>) -> Self {
+        Self {
+            deadline: deadline.into(),
+        }
+    }
+}
+
 impl Reasoning {
     pub fn effort(effort: ReasoningEffort) -> Self {
         Self {
@@ -87,9 +96,7 @@ impl Reasoning {
     /// `"24h"`). Also enable the `clock` tool and leave `effort` unset.
     pub fn persistent(mut self, deadline: impl Into<String>) -> Self {
         self.experimental = Some(ReasoningExperimental {
-            persistent: Some(PersistentReasoning {
-                deadline: deadline.into(),
-            }),
+            persistent: Some(PersistentReasoning::new(deadline)),
         });
         self
     }
