@@ -34,6 +34,27 @@ pub struct Reasoning {
     /// Reasoning mode: `"standard" | "pro"` (open set upstream).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
+    /// Experimental reasoning capabilities.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub experimental: Option<ReasoningExperimental>,
+}
+
+/// Experimental reasoning capabilities, mirroring `reasoning.Experimental`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ReasoningExperimental {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persistent: Option<PersistentReasoning>,
+}
+
+/// Persistent reasoning: set `deadline` to `"24h"`, enable the `clock` tool,
+/// and leave `Reasoning.effort` unset. A `reasoning_deadline` output item
+/// records the exact UTC cutoff.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PersistentReasoning {
+    /// How long the turn may run, including tool waits; currently `"24h"`.
+    pub deadline: String,
 }
 
 impl Reasoning {
@@ -59,6 +80,17 @@ impl Reasoning {
     /// `"standard" | "pro"`.
     pub fn mode(mut self, mode: impl Into<String>) -> Self {
         self.mode = Some(mode.into());
+        self
+    }
+
+    /// Enable persistent reasoning with the given deadline (currently
+    /// `"24h"`). Also enable the `clock` tool and leave `effort` unset.
+    pub fn persistent(mut self, deadline: impl Into<String>) -> Self {
+        self.experimental = Some(ReasoningExperimental {
+            persistent: Some(PersistentReasoning {
+                deadline: deadline.into(),
+            }),
+        });
         self
     }
 }
@@ -164,6 +196,15 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&reasoning).unwrap(),
             serde_json::json!({"effort": "medium"})
+        );
+    }
+
+    #[test]
+    fn persistent_reasoning_serializes_without_effort() {
+        let reasoning = Reasoning::default().persistent("24h");
+        assert_eq!(
+            serde_json::to_value(&reasoning).unwrap(),
+            serde_json::json!({"experimental": {"persistent": {"deadline": "24h"}}})
         );
     }
 

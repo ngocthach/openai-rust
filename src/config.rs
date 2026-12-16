@@ -40,6 +40,12 @@ pub enum DataResidency {
     Eu,
     /// United Arab Emirates, `https://ae.api.openai.com/v1`.
     Ae,
+    /// Australia, `https://au.api.openai.com/v1`.
+    Au,
+    /// India, `https://in.api.openai.com/v1`.
+    In,
+    /// Japan, `https://jp.api.openai.com/v1`.
+    Jp,
 }
 
 impl DataResidency {
@@ -50,6 +56,9 @@ impl DataResidency {
             Self::Us => "https://us.api.openai.com/v1",
             Self::Eu => "https://eu.api.openai.com/v1",
             Self::Ae => "https://ae.api.openai.com/v1",
+            Self::Au => "https://au.api.openai.com/v1",
+            Self::In => "https://in.api.openai.com/v1",
+            Self::Jp => "https://jp.api.openai.com/v1",
         }
     }
 }
@@ -458,6 +467,9 @@ mod tests {
         assert_eq!(url(DataResidency::Us), "https://us.api.openai.com/v1");
         assert_eq!(url(DataResidency::Eu), "https://eu.api.openai.com/v1");
         assert_eq!(url(DataResidency::Ae), "https://ae.api.openai.com/v1");
+        assert_eq!(url(DataResidency::Au), "https://au.api.openai.com/v1");
+        assert_eq!(url(DataResidency::In), "https://in.api.openai.com/v1");
+        assert_eq!(url(DataResidency::Jp), "https://jp.api.openai.com/v1");
     }
 
     #[test]

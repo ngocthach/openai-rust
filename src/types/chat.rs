@@ -189,7 +189,8 @@ pub struct ChatPromptCacheOptions {
     /// automatic breakpoint.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
-    /// Minimum cache lifetime; currently only `"30m"` (the default).
+    /// Minimum cache lifetime; defaults to `"30m"`. Supported lifetimes
+    /// depend on the API.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ttl: Option<String>,
 }

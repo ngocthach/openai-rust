@@ -64,6 +64,9 @@ pub struct ConversationCreateParams {
     pub items: Option<Vec<InputItem>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<HashMap<String, String>>,
+    /// A stable identifier used for safety monitoring and abuse detection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub safety_identifier: Option<String>,
 }
 
 impl ConversationCreateParams {
@@ -78,6 +81,11 @@ impl ConversationCreateParams {
 
     pub fn metadata(mut self, metadata: HashMap<String, String>) -> Self {
         self.metadata = Some(metadata);
+        self
+    }
+
+    pub fn safety_identifier(mut self, id: impl Into<String>) -> Self {
+        self.safety_identifier = Some(id.into());
         self
     }
 }
@@ -178,6 +186,15 @@ impl ConversationItemsListParams {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn create_params_send_safety_identifier() {
+        let params = ConversationCreateParams::new().safety_identifier("user-hash");
+        assert_eq!(
+            serde_json::to_value(&params).unwrap(),
+            serde_json::json!({"safety_identifier": "user-hash"})
+        );
+    }
 
     #[test]
     fn item_keeps_unmodeled_fields_round_trip() {
