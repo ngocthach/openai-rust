@@ -4,8 +4,8 @@
 set -euo pipefail
 
 # Baseline commit the Rust port matches — keep in sync with docs/upstream-sync.md.
-BASELINE_COMMIT="77fd116d2326bc828bb23d4fd7960142972293a4"
-BASELINE_VERSION="3.40.0"
+BASELINE_COMMIT="5e953c8687c0d5702357f49367e207853f74d648"
+BASELINE_VERSION="3.69.1"
 
 OPENAI_PYTHON_DIR="${OPENAI_PYTHON_DIR:-$(cd "$(dirname "$0")/.." && pwd)/../openai-python}"
 
@@ -34,16 +34,17 @@ fi
 
 echo
 echo "==> Commits since baseline: $(git rev-list --count "$BASELINE_COMMIT..origin/main")"
-git log --oneline "$BASELINE_COMMIT..origin/main" | head -40
+git log --oneline -n 40 "$BASELINE_COMMIT..origin/main"
 
 echo
 echo "==> Changelog entries since baseline (top):"
-git diff "$BASELINE_COMMIT" origin/main -- CHANGELOG.md | grep '^+' | grep -v '^+++' | head -60
+# `head` closes the pipe early; `|| true` keeps pipefail from aborting the script.
+git diff "$BASELINE_COMMIT" origin/main -- CHANGELOG.md | grep '^+' | grep -v '^+++' | head -60 || true
 
 echo
 echo "==> API surface diff (api.md):"
 git diff --stat "$BASELINE_COMMIT" origin/main -- api.md
-git diff "$BASELINE_COMMIT" origin/main -- api.md | head -200
+git diff "$BASELINE_COMMIT" origin/main -- api.md | head -200 || true
 
 echo
 echo "==> Core-module changes (files the Rust port mirrors):"
@@ -64,7 +65,7 @@ git diff --stat "$BASELINE_COMMIT" origin/main -- \
 echo
 echo "==> Ported-resource changes (types + resources dirs, stat only):"
 git diff --stat "$BASELINE_COMMIT" origin/main -- \
-  src/openai/resources src/openai/types | tail -15
+  src/openai/resources src/openai/types | tail -15 || true
 
 echo
 echo "Next: triage the api.md diff, port per docs/upstream-sync.md, then"
