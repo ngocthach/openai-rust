@@ -3,6 +3,7 @@
 ## v0.6.0 — 2026-12-16
 
 Syncs the port to openai-python v3.69.1 (`5e953c86`); see `docs/upstream-sync.md`. Most of the 174 upstream commits touch beta agents, admin and Responses media surfaces the crate does not port; those stay reachable through the `extra` maps and `Other` variants.
+Verification: 254 tests passing (`cargo test`), clippy clean (`-D warnings`). Live run of `examples/live-smoke.rs` with `gpt-6.3-astra` and `gpt-image-2`: 28 of 29 scenarios pass, including every new request field and the `au`/`in`/`jp` hosts. `stored_chat` returns 404 because the test project does not store chat completions (reproduced with raw `curl`; listing returns no items). Persistent reasoning needs a supporting model: `gpt-6.3-astra` accepts it, `gpt-6-luna` returns 400.
 
 ### Added
 
