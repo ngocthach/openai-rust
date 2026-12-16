@@ -9,12 +9,13 @@ upstream changes.
 
 | | |
 |---|---|
-| openai-python version | **v3.40.0** |
-| commit | `77fd116d2326bc828bb23d4fd7960142972293a4` |
-| ported | 2026-10-28, openai-compat v0.4.0; parity fixes in v0.5.0 and v0.5.1 (2026-10-29) |
+| openai-python version | **v3.69.1** (main, 11 commits past the tag) |
+| commit | `5e953c8687c0d5702357f49367e207853f74d648` |
+| ported | 2026-12-16, openai-compat v0.6.0 |
 
-Previous baseline: v2.44.0 (`6d9262d5c666a1e4d47f63178db907ba3087ac5d`),
-ported 2026-07-04 (v0.2.0); Responses API added 2026-07-05 (v0.3.0).
+Previous baselines: v3.40.0 (`77fd116d2326bc828bb23d4fd7960142972293a4`),
+ported 2026-10-28 (v0.4.0, parity fixes in v0.5.0/v0.5.1); v2.44.0
+(`6d9262d5c666a1e4d47f63178db907ba3087ac5d`), ported 2026-07-04 (v0.2.0).
 
 **Update this table every time a sync lands.**
 
@@ -43,7 +44,9 @@ release; the rest are retired upstream or not planned for the crate.
 | Area | Items |
 |---|---|
 | Deferred: newer upstream surfaces | Webhook endpoint management, audio voices/consents, decisions, safety, content provenance, ChatKit |
-| Deferred: beta, admin, and cloud-provider surfaces | Beta agents/vaults, beta responses, live, admin, realtime translation, evals, containers, skills, Bedrock/Vertex/X.509 auth, realtime REST `client_secrets`/`calls`, fine-tuning checkpoint permissions/graders |
+| Deferred: beta, admin, and cloud-provider surfaces | Beta agents/vaults (including history stores, memory stores, session spending limits and expiration), beta responses, live, admin (including external keys, workload identity providers, health alerts, text watermarking, service tier settings), realtime translation, evals, containers, skills, Bedrock/Vertex/X.509 auth, realtime REST `client_secrets`/`calls`, fine-tuning checkpoint permissions/graders |
+| Deferred: retry observers | `on_retry` / `on_call_finished` client callbacks and response `call_summary` (v3.69.0). Retry behavior itself is unchanged and matches. |
+| Deferred: Responses media and WebSocket | Video reads (`video_read` tool, video references), `input_audio` parts, content-part buffers and WebSocket audio buffering, clock and replay tools. Send them as `InputItem::Other` / `Tool::Other`; new output items, events and response fields (`tool_usage`, `image`, `input_transformations`, `reasoning_deadline`) parse as `OutputItem::Other`, `ResponseStreamEvent::Unknown` and `Response.extra`. |
 | Retired upstream | Videos (shut down 2026-09-24), image variations (endpoint no longer accepts requests) |
 | Responses | `parse()` typed wrapper, WebSocket mode |
 | Other typed fields | Reachable through `Response.extra` and the `extra` maps on Responses requests |
@@ -69,6 +72,7 @@ Behavior that differs from openai-python on purpose.
 | Enums | Request-only enums have no `Unknown` variant. |
 | Pagination | `list_all` by `last_id` returns an error when a page reports `has_more` with a missing or empty `last_id`. Upstream stops and keeps the items fetched so far. |
 | User-Agent | Sends `openai-compat/{version}` (REST and realtime) and no `x-stainless-*` platform headers. Upstream sends `OpenAI/Python {version}` plus platform headers. |
+| Webhook payload | Signs the payload bytes as given and does not reject invalid UTF-8. Upstream raises on invalid UTF-8. |
 
 ## Sync process
 

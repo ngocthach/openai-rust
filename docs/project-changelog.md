@@ -1,5 +1,30 @@
 # Project Changelog
 
+## v0.6.0 — 2026-12-16
+
+Syncs the port to openai-python v3.69.1 (`5e953c86`); see `docs/upstream-sync.md`. Most of the 174 upstream commits touch beta agents, admin and Responses media surfaces the crate does not port; those stay reachable through the `extra` maps and `Other` variants.
+
+### Added
+
+- **Data residency**: `DataResidency::Au`, `In` and `Jp` (`au.`, `in.`, `jp.api.openai.com`).
+- **Responses create**: `background_options` (`BackgroundOptions`: `completion_window` `soonest`/`2h`/`8h`, `continuation_id`), `image` (`ResponsesImageOptions`: `context_compression`) and `storage_routing` (`StorageRouting`: `routing_key`).
+- **Responses compact**: `reasoning`, `safety_identifier`, `tools` and `image`.
+- **Persistent reasoning**: `Reasoning.experimental` (`ReasoningExperimental`, `PersistentReasoning`) and the `Reasoning::persistent("24h")` setter.
+- **Conversations**: `ConversationCreateParams.safety_identifier`.
+- **Images**: `ImageGenerationRequest.output_format` (now including `gif` and `svg`) and a `param()` escape hatch for other options (`complexity`, `svg`, `moderation`, ...). `ImagesResponse` gains `model`, `output_format` and an `extra` map that keeps `usage`, `svg_usage` and other fields.
+- `examples/live-smoke.rs` covers the new request fields and the new regional hosts.
+
+### Changed (breaking)
+
+- **Webhook secrets** that are empty after decoding (`""` or a bare `"whsec_"`) are rejected by `Webhooks::new` with `InvalidSecret`, as upstream now does.
+  - Migration: pass the real signing secret. An empty secret never verified a genuine OpenAI signature.
+- **New public fields** on `Reasoning`, `CreateResponseRequest`, `CompactResponseRequest`, `ConversationCreateParams` and `ImageGenerationRequest` break struct literals that list every field.
+  - Migration: build them with `new()` / `default()` and the setters, or add `..Default::default()`.
+
+### Fixed
+
+- `scripts/check-upstream.sh` no longer aborts after the commit list: `head` closing the pipe tripped `pipefail`.
+
 ## v0.5.1 — 2026-10-29
 
 Follow-ups from a review of v0.5.0. Verification: 247 tests passing (`cargo test`), clippy clean (`-D warnings`).

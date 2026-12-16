@@ -27,12 +27,21 @@ Baseline moved from openai-python v2.44.0 to v3.40.0. Added Responses
 typed reasoning and prompt-cache fields. Breaking changes and security fixes
 are listed in the v0.4.0 changelog entry; see `docs/upstream-sync.md`.
 
+## Phase 5 — Upstream sync to openai-python v3.69 (v0.6) — ✅ Complete (2026-12-16)
+
+Baseline moved from v3.40.0 to v3.69.1. Added the `au`/`in`/`jp` data
+residency regions, Responses `background_options`/`image`/`storage_routing`,
+new compact fields, persistent reasoning, and image output formats. Upstream's
+new beta agents, admin, and Responses media surfaces are deferred; see
+`docs/upstream-sync.md`.
+
 ## Future (unscheduled)
 
 - Assistants streaming runs (SSE `AssistantStreamEvent`).
 - Fully-typed realtime event enums (currently `serde_json::Value` + typed constructors).
 - Vector store / run poll helpers (`create_and_poll`).
 - Typed webhook event union.
+- Retry observer callbacks (`on_retry` / `on_call_finished`).
 - Deferred upstream surfaces: webhook endpoint management, audio
   voices/consents, decisions, safety, content provenance, ChatKit. Full list
   in `docs/upstream-sync.md`.
