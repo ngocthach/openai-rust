@@ -9,14 +9,14 @@ mod response;
 mod tools;
 
 pub use config::{
-    Reasoning, ReasoningEffort, ResponseFormatTextConfig, ResponseIncludable, ResponseTextConfig,
-    Truncation,
+    PersistentReasoning, Reasoning, ReasoningEffort, ReasoningExperimental,
+    ResponseFormatTextConfig, ResponseIncludable, ResponseTextConfig, Truncation,
 };
 pub use events::ResponseStreamEvent;
 pub use input::{EasyContent, FileDetail, Input, InputContent, InputItem};
 pub use request::{
-    CompactResponseRequest, CreateResponseRequest, InputTokenCountRequest,
-    ResponsesPromptCacheOptions,
+    BackgroundOptions, CompactResponseRequest, CreateResponseRequest, InputTokenCountRequest,
+    ResponsesImageOptions, ResponsesPromptCacheOptions, StorageRouting,
 };
 pub use response::{
     CompactedResponse, IncompleteDetails, InputTokenCount, KnownOutputItem, OutputContent,

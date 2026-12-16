@@ -131,7 +131,8 @@ impl Webhooks {
     ///
     /// If the secret starts with `"whsec_"`, the remainder is base64-decoded
     /// (standard alphabet) into the raw key bytes; otherwise the secret's raw
-    /// bytes are used directly.
+    /// bytes are used directly. A secret that is empty after decoding (`""`
+    /// or a bare `"whsec_"`) is rejected, as in `lib/_webhooks.py`.
     ///
     /// Divergence from `webhooks.py`: the Python SDK decodes the secret lazily
     /// inside `verify_signature`; we decode eagerly here so an invalid
@@ -144,6 +145,11 @@ impl Webhooks {
         } else {
             secret.as_bytes().to_vec()
         };
+        if secret.is_empty() {
+            return Err(WebhookVerificationError::InvalidSecret(
+                "The webhook secret must not be empty after decoding".into(),
+            ));
+        }
         Ok(Self { secret })
     }
 
@@ -385,6 +391,19 @@ mod tests {
             result,
             Err(WebhookVerificationError::InvalidSecret(_))
         ));
+    }
+
+    #[test]
+    fn empty_secret_is_rejected_at_construction() {
+        for secret in ["", "whsec_"] {
+            assert_eq!(
+                Webhooks::new(secret).err(),
+                Some(WebhookVerificationError::InvalidSecret(
+                    "The webhook secret must not be empty after decoding".into()
+                )),
+                "secret {secret:?}"
+            );
+        }
     }
 
     #[test]

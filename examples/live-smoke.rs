@@ -14,12 +14,14 @@ use openai_compat::types::conversations::{
     ConversationCreateParams, ConversationItemsCreateParams, ConversationItemsListParams,
     ConversationUpdateParams,
 };
+use openai_compat::types::images::ImageGenerationRequest;
 use openai_compat::types::responses::{
-    CompactResponseRequest, InputTokenCountRequest, ReasoningEffort,
+    BackgroundOptions, CompactResponseRequest, InputTokenCountRequest, ReasoningEffort,
+    ResponsesImageOptions, StorageRouting, Tool,
 };
 use openai_compat::{
-    ChatCompletion, ChatCompletionRequest, Client, CreateResponseRequest, InputItem, Message,
-    OpenAIError, Reasoning, ResponseStreamEvent, StreamOptions,
+    ChatCompletion, ChatCompletionRequest, Client, CreateResponseRequest, DataResidency, InputItem,
+    Message, OpenAIError, Reasoning, ResponseStreamEvent, StreamOptions,
 };
 
 type Res = Result<(), OpenAIError>;
@@ -378,6 +380,203 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         .await,
     );
+
+    report(
+        "responses_background_options",
+        async {
+            let r = client
+                .responses()
+                .create(
+                    CreateResponseRequest::new(&model, "Say hi")
+                        .background(true)
+                        .store(true)
+                        .background_options(
+                            BackgroundOptions::default()
+                                .completion_window("soonest")
+                                .continuation_id(format!("rs-smoke-{secs}")),
+                        ),
+                )
+                .await?;
+            let status = format!("{:?}", r.status);
+            let _ = client.responses().cancel(&r.id).await;
+            let _ = client.responses().delete(&r.id).await;
+            ok(
+                "responses.background_options",
+                format!("accepted status={status}"),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    report(
+        "responses_image_options",
+        async {
+            let r = client
+                .responses()
+                .create(
+                    CreateResponseRequest::new(&model, "Say hi")
+                        .store(false)
+                        .image(ResponsesImageOptions::default().context_compression("auto")),
+                )
+                .await?;
+            ok(
+                "responses.image_options",
+                format!(
+                    "status={:?} extra.image={}",
+                    r.status,
+                    r.extra
+                        .get("image")
+                        .map(|v| v.to_string())
+                        .unwrap_or("-".into())
+                ),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    report(
+        "responses_storage_routing",
+        async {
+            let r = client
+                .responses()
+                .create(
+                    CreateResponseRequest::new(&model, "Say hi")
+                        .store(false)
+                        .storage_routing(StorageRouting::default()),
+                )
+                .await?;
+            ok(
+                "responses.storage_routing",
+                format!("status={:?}", r.status),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    report(
+        "responses_persistent_reasoning",
+        async {
+            let r = client
+                .responses()
+                .create(
+                    CreateResponseRequest::new(&model, "Say hi")
+                        .store(false)
+                        .reasoning(Reasoning::default().persistent("24h"))
+                        .tools(vec![Tool::Other(serde_json::json!({"type": "clock"}))]),
+                )
+                .await?;
+            ok(
+                "responses.persistent_reasoning",
+                format!("status={:?}", r.status),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    report(
+        "compact_new_fields",
+        async {
+            let c = client
+                .responses()
+                .compact(
+                    CompactResponseRequest::new(&model, "My name is Ada.")
+                        .reasoning(Reasoning::effort(ReasoningEffort::Low))
+                        .safety_identifier("rs-smoke-user")
+                        .tools(vec![Tool::web_search()])
+                        .image(ResponsesImageOptions::default().context_compression("auto")),
+                )
+                .await?;
+            ok(
+                "responses.compact_new_fields",
+                format!("object={}", c.object),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    report(
+        "conversation_safety_identifier",
+        async {
+            let c = client
+                .conversations()
+                .create(
+                    ConversationCreateParams::new()
+                        .metadata(tag.clone())
+                        .safety_identifier("rs-smoke-user"),
+                )
+                .await?;
+            let d = client.conversations().delete(&c.id).await?;
+            ok(
+                "conversations.safety_identifier",
+                format!("created=true deleted={}", d.deleted),
+            );
+            Ok(())
+        }
+        .await,
+    );
+
+    // Regional hosts, checked with a dummy key so the real one only goes to
+    // the configured host: a JSON 401 proves the URL serves the API.
+    for region in [DataResidency::Au, DataResidency::In, DataResidency::Jp] {
+        report(
+            "data_residency",
+            async {
+                let regional = Client::builder()
+                    .api_key("sk-invalid-smoke")
+                    .data_residency(region)
+                    .max_retries(0)
+                    .build()?;
+                match regional.models().list().await {
+                    Err(OpenAIError::Api(e)) => ok(
+                        "data_residency",
+                        format!("{region:?} status={} kind={:?}", e.status, e.kind),
+                    ),
+                    other => ok("data_residency", format!("{region:?} UNEXPECTED {other:?}")),
+                }
+                Ok(())
+            }
+            .await,
+        );
+    }
+
+    let image_model = std::env::var("OPENAI_IMAGE_MODEL").ok();
+    if image_model.is_none() {
+        println!("images.generate\tskipped\tset OPENAI_IMAGE_MODEL to run");
+    }
+    if let Some(image_model) = image_model {
+        report(
+            "images_generate",
+            async {
+                let r = client
+                    .images()
+                    .generate(
+                        ImageGenerationRequest::new("A small red circle on white")
+                            .model(&image_model)
+                            .output_format("jpeg")
+                            .param("quality", "low")
+                            .param("size", "1024x1024"),
+                    )
+                    .await?;
+                ok(
+                    "images.generate",
+                    format!(
+                        "n={} model={:?} output_format={:?} has_usage={}",
+                        r.data.len(),
+                        r.model,
+                        r.output_format,
+                        r.extra.contains_key("usage")
+                    ),
+                );
+                Ok(())
+            }
+            .await,
+        );
+    }
 
     report(
         "error_format",
